@@ -1,5 +1,6 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
+// Modified by Crane Valley for Windows-compatible source paths.
 
 //! The emitter: from the dumped definition table to antt modules.
 
@@ -1573,7 +1574,7 @@ fn override_edges(
     }
     for (i, local) in locals.iter().enumerate() {
         let Some(local) = local else { continue };
-        let Some(text) = read_override(&dir.join(module).join(format!("{local}.antt"))) else {
+        let Some(text) = read_override(&dir.join(module).join(override_file(local))) else {
             continue;
         };
         let words = words_cited(&text);
@@ -1841,7 +1842,7 @@ pub fn ordered_units(em: &Emitter<'_>, module: &str) -> Vec<(QName, bool)> {
             && !em.overrides.as_ref().is_some_and(|dir| {
                 em.names
                     .get(&members[0])
-                    .is_some_and(|n| dir.join(module).join(format!("{}.antt", n.local)).is_file())
+                    .is_some_and(|n| dir.join(module).join(override_file(&n.local)).is_file())
             })
             && let Some(plan) = unlift::plan_infinitary(em, &members[0], &locals)
         {
@@ -1862,7 +1863,7 @@ pub fn ordered_units(em: &Emitter<'_>, module: &str) -> Vec<(QName, bool)> {
             && members.iter().any(|q| {
                 em.names
                     .get(q)
-                    .is_some_and(|n| dir.join(module).join(format!("{}.antt", n.local)).is_file())
+                    .is_some_and(|n| dir.join(module).join(override_file(&n.local)).is_file())
             })
         {
             let why = "a member of this cycle has a hand-written override".to_string();
@@ -2233,11 +2234,11 @@ pub fn emit_module(em: &Emitter<'_>, library: &AnttLibrary, module: &str) -> Mod
             if p.extension().is_some_and(|x| x == "antt")
                 && let Some(text) = read_override(&p)
             {
-                let stem = p
-                    .file_stem()
+                let file = p
+                    .file_name()
                     .map(|s| s.to_string_lossy().into_owned())
                     .unwrap_or_default();
-                override_text.insert(stem, text);
+                override_text.insert(file, text);
             }
         }
     }
@@ -2270,7 +2271,7 @@ pub fn emit_module(em: &Emitter<'_>, library: &AnttLibrary, module: &str) -> Mod
         // (an override may replace a data declaration whole — a path constructor's boundary written
         // out by hand — and is then stale exactly when the generated parameters or sort change)
         if let Some(n) = em.names.get(q)
-            && let Some(text) = override_text.get(&n.local)
+            && let Some(text) = override_text.get(&override_file(&n.local))
         {
             let theirs = sig_line(text, &n.local);
             let ours = sig_line(&generated.text, &n.local);
@@ -2672,6 +2673,11 @@ pub fn without_marks(line: &str) -> &str {
     line.strip_prefix("pub ").unwrap_or(line)
 }
 
+/// Escape the path component only. Override signatures and generated markers use the declaration name.
+pub fn override_file(local: &str) -> String {
+    format!("{}.antt", local.replace('%', "%25").replace('*', "%2A"))
+}
+
 fn read_override(file: &std::path::Path) -> Option<String> {
     std::fs::read_to_string(file)
         .ok()
@@ -2872,6 +2878,16 @@ fn alpha_normal(line: &str) -> String {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn override_paths_distinguish_stars_from_literal_escapes() {
+        assert_eq!(super::override_file("pushout_iso*"), "pushout_iso%2A.antt");
+        assert_eq!(
+            super::override_file("pushout_iso%2A"),
+            "pushout_iso%252A.antt"
+        );
+        assert_eq!(super::override_file("FF-GG"), "FF-GG.antt");
+    }
+
     /// names_before_uses: the given order stands where nothing asks otherwise; a name comes
     /// before its use; where the needs go round, what is left keeps its order.
     #[test]

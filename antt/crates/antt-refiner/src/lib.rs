@@ -1,5 +1,6 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
+// Modified by Crane Valley for Windows-compatible source paths.
 
 //! The core of the elaborator (docs/elaborator/crates.md): from the tree of a group to the parts that the kernel is given, or to a
 //! refusal as data.
@@ -26,6 +27,7 @@ mod ahead;
 mod audit;
 mod block;
 mod call;
+#[path = "constructors.rs"]
 mod con;
 mod cube;
 mod cx;
