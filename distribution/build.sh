@@ -10,10 +10,10 @@ out=$(realpath "${1:?Pass an empty output directory}")
 [[ $(uname -sm) == 'Linux x86_64' ]] && grep -qw avx2 /proc/cpuinfo || exit 1
 [[ -d $out && -z $(ls -A "$out") ]] || { echo 'Expected an empty output directory' >&2; exit 1; }
 git merge-base --is-ancestor "$source_commit" "$recipe"
-git diff --exit-code --quiet "$source_commit" "$recipe" -- rattle antt x86-model LICENSE NOTICE ':!rattle/bootstrap/notices.sh'
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
-git archive "$recipe" | tar -xf - -C "$work"
+git archive "$source_commit" | tar -xf - -C "$work"
+git archive "$recipe" distribution rattle/bootstrap/notices.sh | tar -xf - -C "$work"
 unset GIT_DIR GIT_WORK_TREE
 cd "$work/rattle"
 [[ $(bazel --version) == 'bazel 9.3.1' ]]
