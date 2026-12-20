@@ -10,6 +10,8 @@ Mount this folder as `cubical`, and write `from cubical.Cubical.Hits.S1.Base use
 
 ## Regenerating
 
+Override filenames escape a literal percent sign as `%25` and an asterisk as `%2A`. The declaration and its generated marker keep the original name. For example, the override for `pushout_iso*` is stored in `pushout_iso%2A.antt`.
+
 `port/cubical/regen.sh [WORKDIR]`, on a machine with `agda` and cubical-0.9. It builds `antt` and `agda2antt` in release, runs Agda, translates, checks every module for the residue tables, prunes, and formats. It writes `WORKDIR/tree` and leaves `src/` alone: carry over by hand what is newly admitted.
 
 Cost, measured once while other work ran on the machine (release build warm): 11 min 29 s wall, 692 s user, 3.88 GiB peak resident memory (4,070,428 KiB), for 2,613 generated declarations.

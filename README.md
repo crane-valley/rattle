@@ -1,5 +1,12 @@
 # Rattle
 
+> [!NOTE]
+> This fork supports a normal Git for Windows clone of `main` and updates
+> with `git pull --ff-only`. Older revisions still contain Windows-reserved
+> paths. Use a fresh clone if a previous checkout failed. Build on a native
+> Linux filesystem with symlinks, including under WSL 2. Windows checkouts
+> may represent links as text files.
+
 Research preview. Not maintained and not accepting contributions.
 
 > [!WARNING]

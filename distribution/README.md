@@ -1,9 +1,11 @@
 # Crane Valley Linux toolchain
 
 This fork packages the unmodified compiler, logic and libraries from
-`3237c1496bb7566637d2bacf51c67d8c984d4e56`. The only change inside
-the Rattle source directory is to the notice collector. It keeps the AnTT
-lockfile when looking up licenses so a yanked dependency retains its exact version.
+`3237c1496bb7566637d2bacf51c67d8c984d4e56`. The release build extracts that exact
+source revision on Linux. Only the packaging scripts and the notice collector
+come from the reviewed fork commit. The collector keeps the AnTT lockfile
+so a yanked dependency retains its exact version. Windows path changes in
+the fork do not change the sources used by the pinned compiler or its proofs.
 
 ## Build on a trusted Linux host
 
