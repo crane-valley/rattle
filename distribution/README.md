@@ -2,8 +2,9 @@
 
 This fork packages the unmodified compiler, logic and libraries from
 `3237c1496bb7566637d2bacf51c67d8c984d4e56`. The release build extracts that exact
-source revision on Linux. Only the packaging scripts and the notice collector
-come from the reviewed fork commit. The collector keeps the AnTT lockfile
+source revision on Linux. The packaging scripts, proof archive checks,
+consumer test and notice collector come from the reviewed fork commit.
+The collector keeps the AnTT lockfile
 so a yanked dependency retains its exact version. Windows path changes in
 the fork do not change the sources used by the pinned compiler or its proofs.
 
@@ -30,7 +31,15 @@ and compare its digest to the workflow pin before publishing the immutable
 bootstrap prerelease at the reviewed commit. Retain all notices in both assets.
 
 Dispatch Distribution on protected main. The default dry run builds the same
-bundle without publishing. With publication selected, a separate job releases
+bundle without publishing. The packer requires both logic records and the
+contracts, theorem, typing and test theorem of every library. Each record
+must contain its named output and its own key. An external Bazel module
+then unpacks the archive, builds all libraries and the stream-copy example with `checked=take`,
+compares the executable with its verdict and checks binary input and output.
+Run `bash distribution/test-checked.sh` on Linux to test the inventory
+checks with small synthetic records, without a compiler or Bazel.
+
+With publication selected, a separate job releases
 only the artifact made in that run, after verifying its digest and the main
 commit. No pull request or build job receives release write access. Every new
 distribution needs a distinct tag and reviewed pins.

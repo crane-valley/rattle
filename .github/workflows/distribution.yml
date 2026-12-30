@@ -32,6 +32,7 @@ jobs:
         run: |
           if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then git diff --check HEAD^1 HEAD; fi
           for f in distribution/*.sh rattle/bootstrap/{notices,pack-checked}.sh; do bash -n "$f"; done
+          bash distribution/test-checked.sh
           mkdir -p "$RUNNER_TEMP/test/build" "$RUNNER_TEMP/out"
           cd "$RUNNER_TEMP/test"
           echo corrupt > build/rattle
@@ -74,6 +75,15 @@ jobs:
         with:
           persist-credentials: false
           ref: 3237c1496bb7566637d2bacf51c67d8c984d4e56
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.sha }}
+          path: recipe
+          sparse-checkout: |
+            /distribution/
+            /rattle/bootstrap/pack-checked.sh
+          sparse-checkout-cone-mode: false
       - name: Verify the bootstrap release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -101,8 +111,14 @@ jobs:
           cd "$RUNNER_TEMP/bundle"
           echo 'f33002fbf311d44a0c1d4df229dbcbed5bdb06e401a992fb12f615fdc35747e0  rattle' | sha256sum -c -
           install -Dm755 rattle "$GITHUB_WORKSPACE/rattle/build/rattle"
+          recipe="$GITHUB_WORKSPACE/recipe"
+          test "$(git -C "$recipe" rev-parse HEAD)" = "$GITHUB_SHA"
+          cp "$recipe/rattle/bootstrap/pack-checked.sh" "$GITHUB_WORKSPACE/rattle/bootstrap/"
           export BAZEL_TEST='bazel test --jobs=1 --//bazel:rattle=//:bootstrapped'
           bash "$GITHUB_WORKSPACE/rattle/bootstrap/pack-checked.sh"
+          (cd "$GITHUB_WORKSPACE/rattle" && bazel clean --expunge)
+          mkdir "$GITHUB_WORKSPACE/consumer"
+          (cd "$GITHUB_WORKSPACE/consumer" && bash "$recipe/distribution/replay.sh")
           cp "$GITHUB_WORKSPACE/rattle/build/checked.tar.gz" .
           echo "recipe=$GITHUB_SHA" >> BUILD-INFO
           echo "proof_run=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" >> BUILD-INFO
