@@ -1,6 +1,7 @@
 #!/bin/bash
 # Copyright 2026 Anthropic PBC
 # SPDX-License-Identifier: Apache-2.0
+# Modified by Crane Valley to check host compatibility before building.
 
 # Builds the compiler, as build/rattle.
 #
@@ -18,6 +19,7 @@ set -euo pipefail
 
 given=${1:+$(realpath "$1")}
 cd "$(dirname "$0")"
+bash bootstrap/check-host.sh
 source bootstrap/steps.sh
 
 rm -rf build/stage{1..5}

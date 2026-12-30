@@ -1,5 +1,6 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
+// Modified by Crane Valley to emit versioned JSON proof diagnostics.
 
 //! The files that a proving step's errors can be in.
 
@@ -106,10 +107,10 @@ impl<'a> Sources<'a> {
     }
 
     #[never_panics]
-    pub fn render(&self, errors: &[Error]) -> String {
+    pub fn render(&self, errors: &[Error], json: bool) -> String {
         let mut report = String::new();
         for error in errors.iter().take(limits::MAX_PRINTED_ERRORS) {
-            report.push_str(&match error {
+            let rendered = match error {
                 Error::Antt(
                     antt::Error::Rejected { location, message }
                     | antt::Error::Undefined { location, message },
@@ -296,14 +297,14 @@ impl<'a> Sources<'a> {
                         ),
                     )
                 }
-                Error::Unanswered(location, name, goals) => self.diagnostic(
+                Error::Unanswered(location, name, goals, _) => self.diagnostic(
                     *location,
                     &format!(
                         "`{}` has goals that proofs/ doesn't answer\n{goals}",
                         name.as_str()
                     ),
                 ),
-                Error::TacticFailed(location, name, goals) => self.diagnostic(
+                Error::TacticFailed(location, name, goals, _) => self.diagnostic(
                     *location,
                     &format!(
                         "`{}` has goals that its tactic doesn't prove\n{goals}",
@@ -338,9 +339,114 @@ impl<'a> Sources<'a> {
                     "error: proved code can't use `{}` here yet; a trait's constant can't have a function pointer, a `dyn`, an associated type or its impl's lifetime in its type\n\n",
                     name.as_str()
                 ),
-            });
+            };
+            if json {
+                if !report.is_empty() {
+                    report.push('\n');
+                }
+                report.push_str(&self.json(error, &rendered, errors.len()));
+            } else {
+                report.push_str(&rendered);
+            }
         }
-        render::with_count(&report, errors.len())
+        if json { report } else { render::with_count(&report, errors.len()) }
+    }
+
+    #[never_panics]
+    fn json(&self, error: &Error, rendered: &str, total: usize) -> String {
+        let mut function = String::from("null");
+        let mut goals = String::new();
+        let (code, at) = match error {
+            Error::Unanswered(location, name, _, names)
+            | Error::TacticFailed(location, name, _, names) => {
+                function = quoted(name.as_str());
+                for goal in names {
+                    if !goals.is_empty() {
+                        goals.push(',');
+                    }
+                    let clause = match goal.rsplit_once("-clause-") {
+                        Some((_, clause)) => quoted(clause),
+                        None => String::from("null"),
+                    };
+                    goals.push_str(&format!(
+                        "{{\"name\":{},\"clause\":{clause}}}",
+                        quoted(goal)
+                    ));
+                }
+                let code = if matches!(error, Error::Unanswered(..)) {
+                    "unanswered"
+                } else {
+                    "tactic_failed"
+                };
+                (code, Some(*location))
+            }
+            Error::Antt(antt::Error::Rejected { location, .. }) => ("antt_rejected", Some(*location)),
+            Error::Antt(antt::Error::Undefined { location, .. }) => ("antt_undefined", Some(*location)),
+            Error::Antt(antt::Error::Other { .. }) => ("antt_error", None),
+            Error::StaleContracts => ("stale_contracts", None),
+            Error::MissingContract(_) => ("missing_contract", None),
+            Error::SameId(..) => ("same_id", None),
+            Error::SameName(location, _) => ("same_name", Some(*location)),
+            Error::NeedsCore(_) => ("needs_core", None),
+            Error::DamagedInterface(_) => ("damaged_interface", None),
+            Error::ResolverBug(_) => ("resolver_bug", None),
+            Error::WrongLangItem(..) => ("wrong_lang_item", None),
+            Error::NoSuchFunction(_) => ("no_such_function", None),
+            Error::NotOnlyAModule(_) => ("not_only_a_module", None),
+            Error::Syntax(location, _) => ("syntax", Some(*location)),
+            Error::Borrows(_) => ("borrows", None),
+            Error::Statement(location, _) => ("statement", Some(*location)),
+            Error::NoSize(..) => ("no_size", None),
+            Error::NoLocalItem(location, _) => ("no_local_item", *location),
+            Error::Undescribed(location) => ("undescribed", Some(*location)),
+            Error::NoGoal(location) => ("no_goal", Some(*location)),
+            Error::UncheckedClaim(location, _) => ("unchecked_claim", Some(*location)),
+            Error::UndescribedThreadLocal(location, _) => ("undescribed_thread_local", Some(*location)),
+            Error::Misdescribed(_) => ("misdescribed", None),
+            Error::Confined(location, _) => ("confined", Some(*location)),
+            Error::UnspecifiedIo(location, _) => ("unspecified_io", Some(*location)),
+            Error::NoRequires(location, _) => ("no_requires", *location),
+            Error::OpaqueCycle(location, _) => ("opaque_cycle", Some(*location)),
+            Error::NoRule(location, _) => ("no_rule", Some(*location)),
+            Error::Levels(location, _) => ("levels", Some(*location)),
+            Error::GeneratorBug(location, _, _) => ("generator_bug", Some(*location)),
+            Error::Unsupported(location, _, _) => ("unsupported", Some(*location)),
+            Error::NotProved(..) => ("not_proved", None),
+            Error::NoAxiom(..) => ("no_axiom", None),
+            Error::NoImports => ("no_imports", None),
+            Error::NotDefined(_) => ("not_defined", None),
+            Error::DefinedTwice(..) => ("defined_twice", None),
+            Error::SlicedDefinition => ("sliced_definition", None),
+            Error::NeedsItself(_) => ("needs_itself", None),
+            Error::NeedsTypeDepth(..) => ("needs_type_depth", None),
+            Error::NeedsAvx512(_) => ("needs_avx512", None),
+            Error::KeptReference(_) => ("kept_reference", None),
+            Error::NotTyped(..) => ("not_typed", None),
+            Error::ComputedConstant(_) => ("computed_constant", None),
+            Error::NoContract(_) => ("no_contract", None),
+            Error::LevelTooHigh(_) => ("level_too_high", None),
+        };
+        let mut source = String::from("null");
+        if let Some(found) = at {
+            let location = self.krate.place(found);
+            if let Some((path, file)) = self.files.get(&location.file())
+                && let span = render::diagnostic_span(file, location.span())
+                && file.find_snippet(0, span).is_some()
+            {
+                source = format!(
+                    "{{\"path\":{},\"line\":{},\"column\":{},\"byte_start\":{},\"byte_length\":{}}}",
+                    quoted(path),
+                    file.line(0, span),
+                    file.column(0, span),
+                    span.start(),
+                    span.len()
+                );
+            }
+        }
+        format!(
+            "{{\"schema\":\"rattle.proof.v1\",\"code\":\"{code}\",\"source\":{source},\"function\":{function},\"goals\":[{goals}],\"total\":{total},\"rendered\":{}}}",
+            quoted(rendered)
+        )
     }
 
     /// The first line of `message` goes above the source, and the others below it.
@@ -359,6 +465,21 @@ impl<'a> Sources<'a> {
         }
         format!("{report}\n\n")
     }
+}
+
+#[never_panics]
+fn quoted(value: &str) -> String {
+    let mut text = String::from("\"");
+    for ch in value.chars() {
+        match ch {
+            '"' => text.push_str("\\\""),
+            '\\' => text.push_str("\\\\"),
+            _ if (ch as u32) < 32 => text.push_str(&format!("\\u{:04x}", ch as u32)),
+            _ => text.push(ch),
+        }
+    }
+    text.push('"');
+    text
 }
 
 #[never_panics]

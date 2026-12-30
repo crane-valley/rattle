@@ -1,5 +1,6 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
+// Modified by Crane Valley to forward the requested proof diagnostic format.
 
 //! What each proving step reads and writes.
 
@@ -129,7 +130,7 @@ pub fn contracts(arguments: &Arguments<'_>, pool: &Pool) -> Result<(), String>
         .map_err(
             |errors|
                 panics_only_if { ⊥ }
-            { sources.render(&errors) },
+            { sources.render(&errors, arguments.proof_json) },
         )?;
     Ids::new().with_own()?;
     let passed = IdVec::<(), Contracts>::from_vec(passed);
@@ -209,7 +210,7 @@ fn ids_of(unit: &codegen::Unit) -> Vec<base::ItemId> {
 
 #[never_panics]
 fn without_sources(errors: Vec<prover::Error>) -> String {
-    Sources::none().render(&errors)
+    Sources::none().render(&errors, false)
 }
 
 #[never_panics]
@@ -382,7 +383,7 @@ pub fn theorem(arguments: &Arguments<'_>, pool: &Pool) -> Result<(), String>
         .map_err(
             |errors|
                 panics_only_if { ⊥ }
-            { sources.render(&errors) },
+            { sources.render(&errors, arguments.proof_json) },
         );
 
     // The process is about to exit, so freeing these would only waste time.
