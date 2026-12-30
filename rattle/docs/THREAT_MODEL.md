@@ -1,5 +1,7 @@
 # Threat model
 
+<!-- Modified by Crane Valley to document the scope of the bootstrap host check. -->
+
 Given a correct trusted base, Rattle is designed so that you can trust a program without reading its proofs, even if their author is careless or looking for a shortcut. Proofs can't contain holes or add their own axioms, and specifications can't depend on `proofs/`.
 
 You still need to review the contracts and specifications, including any `lemmas/` that they import. We don't defend against hostile source code, dependencies or build files, or against an attacker on the build machine. This page is a summary, and [the details](THREAT_MODEL_DETAILS.md) have the full assumptions and longer lists of known issues.
@@ -30,7 +32,7 @@ The borrow checker and proof generator are not trusted, since AnTT checks their 
 
 ### The machine
 
-We assume an x86-64-v3 processor that our model covers and a kernel that behaves as Linux 6.18 intends. Nothing checks these assumptions at run time, and a program can break some of them itself. The main ones are:
+We assume an x86-64-v3 processor that our model covers and a kernel that behaves as Linux 6.18 intends. The [host check](../bootstrap/check-host.sh) tests for x86-64 Linux and the x86-64-v3 feature level before bootstrap. It cannot establish that a processor is covered by the model, validate the kernel, or check additional instructions selected by a program. Executables do not enforce these assumptions at startup. A program can break some of them itself. The main ones are:
 
 - No debugger is attached, and no other process modifies the program's memory, registers or executable.
 - The program never opens a special file, such as its own memory in `/proc`, even through a symlink.

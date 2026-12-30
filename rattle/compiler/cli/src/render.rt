@@ -1,5 +1,6 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
+// Modified by Crane Valley to share diagnostic spans between output formats.
 
 //! Shows an error in its source.
 
@@ -74,15 +75,19 @@ pub fn with_count(report: &str, count: usize) -> String {
 }
 
 /// An empty span at an item's start stands for that item, which its header shows best.
-pub fn diagnostic(path: &str, source: &SourceFile, span: Span, message: &str) -> String {
-    let shown = match source.as_str().as_bytes().get(span.start() as usize..) {
+pub fn diagnostic_span(source: &SourceFile, span: Span) -> Span {
+    match source.as_str().as_bytes().get(span.start() as usize..) {
         Some(item) if span.len() == 0 => Span::new(
             span.start()
                 .saturating_add(checked::to_u32(attributes_len(item))),
             0,
         ),
         _ => span,
-    };
+    }
+}
+
+pub fn diagnostic(path: &str, source: &SourceFile, span: Span, message: &str) -> String {
+    let shown = diagnostic_span(source, span);
     format!("error: {message}\n{}\n", excerpt(path, source, shown, None))
 }
 

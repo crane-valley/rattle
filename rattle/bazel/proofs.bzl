@@ -1,5 +1,6 @@
 # Copyright 2026 Anthropic PBC
 # SPDX-License-Identifier: Apache-2.0
+# Modified by Crane Valley to opt project proofs into JSON diagnostics.
 
 """The actions that prove a crate, which run beside those that compile it.
 
@@ -105,6 +106,11 @@ def _prover_action(ctx, step, logic, output, threads, arguments, inputs, other_o
     """All that an action needs to run a step, but for the compiler itself."""
     common = ctx.actions.args()
     common.add(step)
+    diagnostics = ctx.var.get("proof_diagnostics", "text")
+    if diagnostics not in ["text", "json"]:
+        fail("--define proof_diagnostics has to be text or json")
+    if diagnostics == "json" and step in ["contracts", "theorem"] and not is_library(ctx):
+        common.add("--proof-json")
     common.add_all(crate_words(ctx, _library_below(ctx).keys() if step == "contracts" else []))
     common.add("--output", output.path)
 

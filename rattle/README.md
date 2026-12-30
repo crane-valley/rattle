@@ -1,5 +1,7 @@
 # Rattle
 
+<!-- Modified by Crane Valley to describe the host check and proof diagnostics. -->
+
 This folder contains the Rattle language: its compiler, program logic, standard library and examples. If you are new to Rattle, build the compiler below and then read [the guide](docs/GUIDE.md).
 
 ## How it works
@@ -28,7 +30,9 @@ A verified program can still abort by running out of stack or heap, and the back
 
 ## Getting started
 
-You will need x86-64 Linux with AVX2, 16 GiB of memory, about 10 GB of disk, network access, gcc, and [Bazelisk](https://bazel.build/install/bazelisk) installed as `bazel`. [Build the compiler from source](#building-from-source), which takes four to six hours and also needs rustup and 32 GiB of memory, and then run the following from this folder.
+You will need x86-64-v3 Linux, 16 GiB of memory, about 10 GB of disk, network access, [GCC 12 or newer](https://gcc.gnu.org/onlinedocs/gcc-12.1.0/gcc/x86-Built-in-Functions.html), and [Bazelisk](https://bazel.build/install/bazelisk) installed as `bazel`. Run `bash bootstrap/check-host.sh` on each host before running a prebuilt compiler or verified program. The bootstrap runs it automatically. AVX2 alone is insufficient. The probe checks the baseline instruction set, leaving the other [threat model](docs/THREAT_MODEL.md) assumptions to the user.
+
+[Build the compiler from source](#building-from-source), which takes four to six hours and also needs rustup and 32 GiB of memory, and then run the following from this folder.
 
 ```sh
 echo hello | bazel run //tests/programs/cat   # prove a program that copies its input, and run it
@@ -36,6 +40,8 @@ bazel test //tests/runner/stack:stack_test    # run a crate's #[test] functions
 ```
 
 The first build checks the logic and standard library, which takes about 5 minutes on 12 cores. See [`tests/outside`](tests/outside) for how to use Rattle from your own Bazel module.
+
+For [machine-readable proof diagnostics](docs/PROOF_DIAGNOSTICS.md), pass `--define=proof_diagnostics=json` to Bazel. Text remains the default.
 
 ## Building without proofs
 

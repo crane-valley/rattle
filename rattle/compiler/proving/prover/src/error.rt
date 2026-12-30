@@ -1,5 +1,6 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
+// Modified by Crane Valley to carry open goal names independently of their rendering.
 
 //! Why a step failed.
 
@@ -54,9 +55,9 @@ pub enum Error {
     /// A statement has to be proved by hand. The text says why, and how.
     NoRule(Location, String),
     /// A function has goals, given as text, and no answers.
-    Unanswered(Location, Name, String),
+    Unanswered(Location, Name, String, Vec<String>),
     /// A function's tactic leaves these goals, given as text.
-    TacticFailed(Location, Name, String),
+    TacticFailed(Location, Name, String, Vec<String>),
     /// `proofs/Invariants.antt` doesn't say what this thread local owns.
     UndescribedThreadLocal(Location, Name),
     /// This static's or thread local's description doesn't compute to its type and first value.

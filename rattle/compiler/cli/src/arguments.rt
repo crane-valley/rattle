@@ -1,5 +1,6 @@
 // Copyright 2026 Anthropic PBC
 // SPDX-License-Identifier: Apache-2.0
+// Modified by Crane Valley to select machine-readable proof diagnostics.
 
 //! The command line.
 
@@ -62,6 +63,7 @@ options:
                             each step that reads those proofs needs it too, and a verdict lists it
   --logic NAME=FOLDER       a library of the logic, after those that it imports
   --logic-hashes FILE       the list of those libraries with their hashes
+  --proof-json              emit JSON lines for contract and theorem proof diagnostics
   --untracked               don't record what a proof is made from, as the build keeps it current;
                             otherwise each step that reads it needs its crate's --feature,
                             --no-debug-assertions, --edition and --env too
@@ -203,6 +205,7 @@ pub struct Arguments<'a> {
     pub is_incremental: bool,
     pub watches: bool,
     pub is_untracked: bool,
+    pub proof_json: bool,
     pub is_sliced: bool,
     pub is_trial: bool,
     pub skips_callees: bool,
@@ -259,6 +262,7 @@ impl<'a> Arguments<'a> {
             is_incremental: false,
             watches: false,
             is_untracked: false,
+            proof_json: false,
             is_sliced: false,
             profile: None,
             is_trial: false,
@@ -307,6 +311,8 @@ impl<'a> Arguments<'a> {
                 arguments.watches = true;
             } else if word.as_str() == "--untracked" {
                 arguments.is_untracked = true;
+            } else if word.as_str() == "--proof-json" {
+                arguments.proof_json = true;
             } else if word.as_str() == "--tests" {
                 arguments.tests = Tests::Kept;
             } else if word.as_str() == "--sliced" {
@@ -351,6 +357,9 @@ impl<'a> Arguments<'a> {
         arguments.check_image()?;
         arguments.check_processor()?;
         arguments.check_mir()?;
+        if arguments.proof_json && !matches!(arguments.step, Step::Contracts | Step::Theorem) {
+            return Err(String::from("error: only contracts and theorem take `--proof-json`"));
+        }
         if arguments.is_trial && !matches!(arguments.step, Step::Theorem) {
             return Err(String::from("error: only the `theorem` step takes `--trial`"));
         }
