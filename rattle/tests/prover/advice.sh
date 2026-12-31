@@ -1,6 +1,7 @@
 #!/bin/bash
 # Copyright 2026 Anthropic PBC
 # SPDX-License-Identifier: Apache-2.0
+# Modified by Crane Valley to check which goals a JSON diagnostic names.
 
 # Checks that an error advises only what applies, and that following its advice works.
 source "$(dirname "$0")/steps.sh"
@@ -81,6 +82,18 @@ proved "$halve"
 
 told 'fn f(a: u8) -> u8 { a + 1 } #[total] fn g(a: &u8) { while *a > 9 {} }' "its tactic doesn't prove" "proofs/ doesn't answer"
 but_not 'default_tactic'
+
+# ---- JSON names a refused goal that the generator answered, and not those that the tactic proved
+
+printf '%s\n' 'from RattleGenerated.Prelude use ThisTarget' 'mod invariants ⦃this_target : ThisTarget⦄ where' \
+  'from Rattle.app.crate.given use count-keep_count-ghosts-given' 'from native.List use length' \
+  'abbrev pub count-keep_count-ghosts {𝓁} : (g : _) → count-keep_count-ghosts-given {𝓁} g' \
+  'count-keep_count-ghosts _ args = record { wanted = length args.items.now }' > "$work/Invariants.antt"
+proofs+=(--antt "Invariants.antt=$work/Invariants.antt" --proof-json)
+told '#[total] fn keep_count(count: usize) -> usize ghost wanted: { ℕ }
+    requires { count ≡ wanted } ensures { result ≡ wanted } { count }
+  #[total] pub fn count<T>(items: &[T]) -> usize ensures { result ≡ length items.now } { keep_count(items.len()) }' \
+  '"code":"tactic_failed"' '"goals":[{"name":"keep_count-ghosts-settled","clause":null}]'
 
 # ---- A refused function's goals aren't also reported as missing
 
