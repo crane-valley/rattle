@@ -4379,6 +4379,7 @@ pub use mathlib.Topology.UrysohnsLemma.Urysohns
 pub from mathlib.Topology.VectorBundle.Basic use VectorBundle, VectorPrebundle
 pub from mathlib.Topology.VectorBundle.Riemannian use IsContinuousRiemannianBundle
 pub use mathlib.Topology.VectorBundle.Riemannian.IsContinuousRiemannianBundle
+
 pub mod Con where
   pub from mathlib.GroupTheory.Congruence.Basic.Con use
       coe-smul, comap-con_gen-equiv, comap-con_gen_of_Bijective, comap_quotient_equiv_of_surj-mk,
@@ -4485,12 +4486,14 @@ pub mod PProd where
   pub from mathlib.Core.Prelude.PProd use coded
   pub from mathlib.Data.Prod.PProd.PProd use exists, exists', forall, forall', mk-eta
   unfoldable pub from mathlib.Data.Prod.PProd.PProd use mk-inj_arrow
+
 pub mod Unit where
   pub from mathlib.Core.Data.Option.Basic.Unit use monad_except_of
   pub from mathlib.Core.Ext.Unit use ext
   pub from mathlib.Core.Prelude.Unit use unit
   pub from mathlib.Data.Fintype.Basic.Unit use fintype
   pub from mathlib.MeasureTheory.Constructions.BorelSpace.Basic.Unit use borel_space
+
 pub mod Empty where
   pub from mathlib.Basic.IsEmpty.Defs.Empty use is_empty
   pub from mathlib.Core.Core.Empty use decidable_eq, subsingleton
@@ -4503,6 +4506,7 @@ pub mod Empty where
       discrete_topology, indiscrete_topology, topological_space
   pub from mathlib.Topology.UniformSpace.Basic.Empty use uniform_space
   unfoldable pub from mathlib.Core.Core.Empty use «elim»
+
 pub mod PEmpty where
   pub from mathlib.Basic.IsEmpty.Defs.PEmpty use is_empty
   pub from mathlib.Core.Core.PEmpty use decidable_eq, subsingleton
@@ -4512,6 +4516,7 @@ pub mod PEmpty where
       discrete_topology, indiscrete_topology, topological_space
   unfoldable pub from mathlib.Core.Core.PEmpty use «elim»
   pub from mathlib.Algebra.PEmptyInstances.PEmpty use add_semigroup, semigroup
+
 pub mod HEq where
   pub from mathlib.Basic.Logic.Lemmas.HEq use eq
   pub from mathlib.Core.Core.HEq use comm, subst, symm, trans
@@ -4521,10 +4526,12 @@ pub mod HEq where
   pub from mathlib.Base.Plain.HEq use over
   pub from mathlib.Base.Primitives.HEq use rec_refl, rec⁰_refl, refl
   unfoldable pub from mathlib.Base.Primitives.HEq use rec, rec⁰
+
 pub mod MProd where
   pub from mathlib.Core.Core.MProd use inhabited, nonempty
   pub from mathlib.Core.Ext.MProd use ext, ext_iff
   pub from mathlib.Core.Prelude.MProd use coded
+
 pub mod Or where
   pub from mathlib.Basic.Logic.Basic.Or use elim3, has_symm, imp3, rotate
   pub from mathlib.Core.Core.Or use comm, symm
@@ -4535,12 +4542,15 @@ pub mod Or where
       associative, idempotent_op, imp, imp_left, imp_right, lawful_identity
   unfoldable pub from mathlib.Core.PropLemmas.Or use by_cases, by_cases'
   pub from mathlib.Base.Primitives.Or use inl, inr, rec
+
 pub mod NonemptyType where
   pub from mathlib.Core.Prelude.NonemptyType use «Type», Type-coded, inhabited
   unfoldable pub from mathlib.Core.Prelude.NonemptyType use coded
+
 pub mod PULift where
   pub from mathlib.Core.Ext.PULift use ext, ext_iff
   pub from mathlib.Core.Prelude.PULift use coded, down-up, up-down
+
 pub mod And where
   pub from mathlib.AlgebraicGeometry.Morphisms.IsIso.And use has_affine_property
   pub from mathlib.Basic.Logic.Basic.And use exists, has_symm, rotate
@@ -4550,20 +4560,24 @@ pub mod And where
   pub from mathlib.Core.SimpLemmas.And use associative, idempotent_op, lawful_identity
   pub from mathlib.Base.Exact.Aliases.And use cases_on⁰, rec⁰
   pub from mathlib.Base.Primitives.And use intro, left, rec, right
+
 pub mod Not where
   pub from mathlib.Basic.Logic.Basic.Not use Decidable-imp_symm, imp_symm
   pub from mathlib.Core.Core.Not use imp, intro
   pub from mathlib.Core.Prelude.Not use decidable
   unfoldable pub from mathlib.Core.Core.Not use «elim»
+
 pub mod BEq where
   pub from mathlib.Core.Core.BEq use refl, rfl
   pub from mathlib.Core.Data.BEq.BEq use
       comm, congr_left, congr_right, neq_of_beq_of_neq, neq_of_neq_of_beq, symm, symm_false, trans
   pub from mathlib.Core.Data.Order.FactoriesExtra.BEq use of_ord
   pub from mathlib.Core.Prelude.BEq use coded
+
 pub mod DecidableLt where
   pub from mathlib.Core.Data.Order.FactoriesExtra.DecidableLt use of_ord
   pub from mathlib.Core.Prelude.DecidableLt use coded
+
 pub mod DecidableLe where
   pub from mathlib.Core.Data.Order.FactoriesExtra.DecidableLe use of_ord
   pub from mathlib.Core.Prelude.DecidableLe use coded
