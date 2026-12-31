@@ -18,7 +18,7 @@ cannot establish the cause of a failed build.
 | `code` | Error category. These include `tactic_failed`, `unanswered`, `antt_rejected`, `antt_undefined` and `antt_error`. |
 | `source` | Object with the input `path`, one-based `line` and character `column`, zero-based `byte_start` and `byte_length` in UTF-8. A length of zero marks a point, for example the start of a function after its attributes. Expansions point to the enclosing source. Null if unavailable. |
 | `function` | The function with unanswered or failed goals, or null. |
-| `goals` | Open goals, each with its generated `name` and the suffix after the last `-clause-` as `clause`, or null for a goal without that suffix. An empty array means no individual goals are available. |
+| `goals` | Open goals, each with its generated `name` and the suffix after the last `-clause-` as `clause`, or null for a goal without that suffix. For `tactic_failed` these are the goals whose answers AnTT refused, including answers that the generator supplied. An empty array means no individual goals are available. |
 | `total` | Prover errors in this invocation, including those over the print limit. |
 | `rendered` | Human-readable diagnostic with source context. Its wording can change. |
 

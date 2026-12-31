@@ -22,6 +22,7 @@ use std::collections::{BTreeMap, BTreeSet};
 /// A goal of a function whose goals are answered one at a time.
 #[derive(Drop)]
 struct Tried {
+    name: String,
     /// Where antt reports the tactic's call.
     key: Location,
     known_text: String,
@@ -179,10 +180,11 @@ impl Answers {
                 module = Library::Answers.path(plan.krate());
             }
 
-            proof.answered_in.push((goal, module));
+            proof.answered_in.push((goal.clone(), module));
 
             // Copies, so that the pool's threads can give back the memory where they made these.
             goals.push(Tried {
+                name: goal.clone(),
                 key,
                 known_text: known_text.clone(),
                 text: text.clone(),
@@ -230,6 +232,7 @@ impl Answers {
                 self.calls.define_opaque(&name, claim, call, Some(key));
                 each.push(Library::Answers.cite(krate, &name));
                 goals.push(Tried {
+                    name,
                     key,
                     known_text: String::new(),
                     text: format!("  {text}\n"),
@@ -281,7 +284,7 @@ impl Answers {
                     attempt.location,
                     attempt.name.clone(),
                     left,
-                    Vec::new(),
+                    attempt.refused_goals(),
                 ));
             }
         }
@@ -342,10 +345,13 @@ impl Answers {
             match error {
                 Error::Unanswered(location, name, text, goals)
                 | Error::TacticFailed(location, name, text, goals) => {
+                    let has_names = !goals.is_empty();
                     for attempt in &self.attempts {
                         if attempt.name == *name && attempt.location == *location {
-                            for open in attempt.open_goals() {
-                                goals.push(open.0.clone());
+                            if !has_names {
+                                for open in attempt.open_goals() {
+                                    goals.push(open.0.clone());
+                                }
                             }
                             text.push_str(&attempt.skeletons(plan, hiding, &self.marks));
                         }
@@ -470,6 +476,17 @@ impl Attempt {
             text.push_str(&skeleton.answer(plan, hiding, goal, *has_record));
         }
         text
+    }
+
+    #[never_panics]
+    fn refused_goals(&self) -> Vec<String> {
+        let mut names = Vec::new();
+        for goal in &self.goals {
+            if goal.refusal.is_some() {
+                names.push(goal.name.clone());
+            }
+        }
+        names
     }
 
     /// With no tactic, none is refused.
